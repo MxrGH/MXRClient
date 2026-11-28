@@ -1,5 +1,6 @@
 package gg.mxr.client;
 
+import gg.mxr.client.module.ModuleCatalog;
 import gg.mxr.client.performance.PerformanceSettings;
 import net.neoforged.fml.common.Mod;
 import org.slf4j.Logger;
@@ -13,6 +14,8 @@ public final class MXRClient {
 
     public MXRClient() {
         LOGGER.info("{} is initializing.", DISPLAY_NAME);
+        ModuleCatalog.registerAll();
+        LOGGER.info("Registered {} MXR modules.", ModuleCatalog.size());
         PerformanceSettings.load();
     }
 }
