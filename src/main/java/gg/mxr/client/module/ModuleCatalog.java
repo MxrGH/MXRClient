@@ -126,7 +126,20 @@ public final class ModuleCatalog {
     }
     public static void registerAll() {
         for (Entry entry : ENTRIES) {
-            ModuleRegistry.register(new ClientModule(entry.id(),entry.name(),entry.description(),entry.category()) {});
+            VanillaOptionModule option = switch (entry.id()) {
+                case "fullbright" -> new VanillaOptionModule(entry.id(),entry.name(),entry.description(),entry.category(),"gamma",16.0);
+                case "no_clouds", "cloud_performance" -> new VanillaOptionModule(entry.id(),entry.name(),entry.description(),entry.category(),"cloudStatus","OFF");
+                case "no_entity_shadows", "entity_shadows" -> new VanillaOptionModule(entry.id(),entry.name(),entry.description(),entry.category(),"entityShadows",false);
+                case "minimal_particles", "particle_control", "particle_performance" -> new VanillaOptionModule(entry.id(),entry.name(),entry.description(),entry.category(),"particles","MINIMAL");
+                case "low_mipmaps", "texture_performance" -> new VanillaOptionModule(entry.id(),entry.name(),entry.description(),entry.category(),"mipmapLevels",0);
+                case "auto_jump" -> new VanillaOptionModule(entry.id(),entry.name(),entry.description(),entry.category(),"autoJump",true);
+                case "smooth_camera" -> new VanillaOptionModule(entry.id(),entry.name(),entry.description(),entry.category(),"smoothCamera",true);
+                case "view_bobbing" -> new VanillaOptionModule(entry.id(),entry.name(),entry.description(),entry.category(),"bobView",false);
+                case "dynamic_fov" -> new VanillaOptionModule(entry.id(),entry.name(),entry.description(),entry.category(),"effectsScale",0.0);
+                default -> null;
+            };
+            ModuleRegistry.register(option != null ? option :
+                new ClientModule(entry.id(),entry.name(),entry.description(),entry.category()) {});
         }
     }
     public static int size() { return ENTRIES.size(); }
