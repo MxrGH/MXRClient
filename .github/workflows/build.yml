@@ -1,35 +1,49 @@
-name: Build MXR Client
+name: Build and Release MXR Client
 
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  build-and-release:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
       - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
+          cache: gradle
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
-      - name: Build mod
+
+      - name: Compile and test
         run: gradle build --no-daemon
-      - name: Upload JAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: mxrclient-${{ github.sha }}
-          path: build/libs/*.jar
-          if-no-files-found: error
+
+      - name: Verify JAR exists
+        shell: bash
+        run: |
+          test -n "$(find build/libs -maxdepth 1 -name '*.jar' -type f -print -quit)"
+          ls -lh build/libs/*.jar
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          TAG="v0.1.0-build.${{ github.run_number }}"
+          gh release create "$TAG" build/libs/*.jar \
+            --repo "${{ github.repository }}" \
+            --title "MXR Client $TAG" \
+            --notes "Automated build for Minecraft Java 26.3 and NeoForge 26.3.0.117. Java 25 required." \
+            --prerelease
