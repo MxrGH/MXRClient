@@ -9,7 +9,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import org.lwjgl.glfw.GLFW;
 
-@EventBusSubscriber(modid = MXRClient.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = net.neoforged.api.distmarker.Dist.CLIENT)
+@EventBusSubscriber(modid = MXRClient.MOD_ID, value = net.neoforged.api.distmarker.Dist.CLIENT)
 public final class ClientKeys {
     public static final KeyMapping.Category CATEGORY =
             new KeyMapping.Category(ResourceLocation.fromNamespaceAndPath(MXRClient.MOD_ID, "main"));
