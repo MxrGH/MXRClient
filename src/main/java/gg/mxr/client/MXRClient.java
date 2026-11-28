@@ -1,5 +1,6 @@
 package gg.mxr.client;
 
+import gg.mxr.client.performance.PerformanceSettings;
 import net.neoforged.fml.common.Mod;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,5 +13,6 @@ public final class MXRClient {
 
     public MXRClient() {
         LOGGER.info("{} is initializing.", DISPLAY_NAME);
+        PerformanceSettings.load();
     }
 }
