@@ -9,6 +9,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.lang.reflect.Method;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -54,7 +55,7 @@ public final class HudOverlay {
                 + key("SPACE", mc.options.keyJump.isDown()), x, y);
         y = drawIfEnabled(graphics, mc, "biome_hud",
             "Biome: " + player.level().getBiome(player.blockPosition()).unwrapKey()
-                .map(key -> key.location().toString()).orElse("unknown"), x, y);
+                .map(Object::toString).orElse("unknown"), x, y);
         y = drawIfEnabled(graphics, mc, "potion_hud",
             "Effects: " + player.getActiveEffects().size(), x, y);
         y = drawIfEnabled(graphics, mc, "status_effects",
@@ -81,7 +82,7 @@ public final class HudOverlay {
         y = drawIfEnabled(graphics, mc, "server_info_hud",
             "Server: " + (mc.getCurrentServer() == null ? "Singleplayer" : mc.getCurrentServer().ip), x, y);
         y = drawIfEnabled(graphics, mc, "world_info_hud",
-            "Dimension: " + player.level().dimension().location(), x, y);
+            "Dimension: " + player.level().dimension().toString(), x, y);
         y = drawIfEnabled(graphics, mc, "player_list_hud",
             "Players online: " + (mc.getConnection() == null ? 1 : mc.getConnection().getOnlinePlayers().size()), x, y);
         y = drawIfEnabled(graphics, mc, "custom_text", "MXR Client", x, y);
@@ -101,12 +102,15 @@ public final class HudOverlay {
 
     private static int armorCount(Player player) {
         int count = 0;
-        for (ItemStack stack : player.getArmorSlots()) if (!stack.isEmpty()) count++;
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            if (!player.getItemBySlot(slot).isEmpty()) count++;
+        }
         return count;
     }
 
     private static boolean armorNeedsRepair(Player player) {
-        for (ItemStack stack : player.getArmorSlots()) {
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemStack stack = player.getItemBySlot(slot);
             if (stack.isDamageableItem() && stack.getMaxDamage() - stack.getDamageValue() <= 10) return true;
         }
         return false;
