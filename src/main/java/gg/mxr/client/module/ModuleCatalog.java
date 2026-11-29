@@ -133,7 +133,13 @@ public final class ModuleCatalog {
         {"server_info_hud","Server Info HUD","Displays the current server address."},
         {"world_info_hud","World Info HUD","Displays the current dimension."},
         {"player_list_hud","Player List HUD","Displays the online player count."},
-        {"custom_text","Custom Text","Displays a configurable MXR label."}
+        {"custom_text","Custom Text","Displays a configurable MXR label."},
+        {"session_stats","Session Stats","Displays elapsed local world time."},
+        {"exploration_log","Exploration Log","Displays the current exploration position."},
+        {"coordinate_notes","Coordinate Notes","Displays the current coordinate for note-taking."},
+        {"map_markers","Map Markers","Displays the current map marker position."},
+        {"waypoint_share","Waypoint Share","Displays the current position for waypoint sharing."},
+        {"inventory_preview","Inventory Preview","Displays a compact inventory summary."}
     };
 
     public static void registerAll() {
