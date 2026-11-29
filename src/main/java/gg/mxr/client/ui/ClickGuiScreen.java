@@ -271,14 +271,14 @@ public final class ClickGuiScreen extends Screen {
         if(tab.equals("Modules")){
             ModuleCategory[] categories=ModuleCategory.values();
             int left=windowX+28,right=windowX+windowW-28;
-            int stripY=windowY+162,tabX=left;
+            int stripY=windowY+162,categoryTabX=left;
             for(int i=categoryScroll;i<categories.length;i++){
                 int tw=font.width(categories[i].displayName())+34;
-                if(tabX+tw>right)break;
-                if(inside(mx,my,tabX,stripY,tw,31)){
+                if(categoryTabX+tw>right)break;
+                if(inside(mx,my,categoryTabX,stripY,tw,31)){
                     category=categories[i];moduleScrollRows=0;return true;
                 }
-                tabX+=tw+7;
+                categoryTabX+=tw+7;
             }
             int contentX=left,contentW=windowW-56;
             int top=windowY+248,bottom=windowY+windowH-57;
