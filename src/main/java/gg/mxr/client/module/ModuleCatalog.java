@@ -70,11 +70,24 @@ public final class ModuleCatalog {
         e("auto_jump_off","Auto Jump Off","Disables vanilla auto-jump.",ModuleCategory.MOVEMENT,"autoJump",false)
     );
 
+    private static final String[][] HUD_FEATURES = {
+        {"fps_hud", "FPS HUD", "Displays the current client frame rate."},
+        {"coordinates_hud", "Coordinates HUD", "Displays local player coordinates."},
+        {"direction_hud", "Direction HUD", "Displays the direction the local player faces."},
+        {"speed_hud", "Speed HUD", "Displays local horizontal movement speed."},
+        {"memory_monitor", "Memory Monitor", "Displays JVM memory usage."},
+        {"chunk_coordinates", "Chunk Coordinates", "Displays the current chunk coordinates."},
+        {"light_level_hud", "Light Level HUD", "Displays the local block light level."}
+    };
+
     public static void registerAll() {
         for (Entry entry : ENTRIES) {
             ModuleRegistry.register(new VanillaOptionModule(entry.id(),entry.name(),entry.description(),
                 entry.category(),entry.option(),entry.enabledValue()));
         }
+        for (String[] feature : HUD_FEATURES) {
+            ModuleRegistry.register(new HudFeatureModule(feature[0], feature[1], feature[2]));
+        }
     }
-    public static int size() { return ENTRIES.size(); }
+    public static int size() { return ENTRIES.size() + HUD_FEATURES.length; }
 }
