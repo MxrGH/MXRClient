@@ -80,14 +80,77 @@ public final class ModuleCatalog {
         {"light_level_hud", "Light Level HUD", "Displays the local block light level."}
     };
 
+
+    private static final List<Entry> ADDITIONAL_OPTIONS = List.of(
+        e("zoom_sensitivity","Zoom Sensitivity","Uses reduced mouse sensitivity while zoom is active.",ModuleCategory.RENDER,"sensitivity",0.5),
+        e("fov_changer","FOV Changer","Sets a custom vanilla field of view.",ModuleCategory.RENDER,"fov",90),
+        e("dynamic_fov","Dynamic FOV","Enables vanilla dynamic field-of-view effects.",ModuleCategory.RENDER,"fovEffectScale",1.0),
+        e("cloud_control","Cloud Control","Disables clouds through the vanilla video option.",ModuleCategory.RENDER,"cloudStatus","OFF"),
+        e("particle_control","Particle Control","Reduces particle rendering through vanilla settings.",ModuleCategory.PERFORMANCE,"particles","MINIMAL"),
+        e("vsync_control","VSync Control","Disables VSync for an uncapped frame queue.",ModuleCategory.PERFORMANCE,"enableVsync",false),
+        e("render_distance_control","Render Distance Control","Sets render distance to a conservative value.",ModuleCategory.PERFORMANCE,"renderDistance",8),
+        e("simulation_distance_control","Simulation Distance Control","Sets simulation distance to a conservative value.",ModuleCategory.PERFORMANCE,"simulationDistance",5),
+        e("entity_distance_control","Entity Distance Control","Reduces entity distance scaling.",ModuleCategory.PERFORMANCE,"entityDistanceScaling",0.5),
+        e("biome_blend_control","Biome Blend Control","Disables biome blending to reduce workload.",ModuleCategory.PERFORMANCE,"biomeBlendRadius",0),
+        e("texture_performance","Texture Performance","Sets mipmaps to zero for lower texture sampling cost.",ModuleCategory.PERFORMANCE,"mipmapLevels",0),
+        e("cloud_performance","Cloud Performance","Turns off cloud rendering.",ModuleCategory.PERFORMANCE,"cloudStatus","OFF"),
+        e("particle_performance","Particle Performance","Uses minimal particle rendering.",ModuleCategory.PERFORMANCE,"particles","MINIMAL"),
+        e("background_fps","Background FPS","Sets a conservative frame cap.",ModuleCategory.PERFORMANCE,"framerateLimit",30),
+        e("pause_on_lost_focus","Pause on Lost Focus","Enables the vanilla pause-on-focus-loss option.",ModuleCategory.UTILITY,"pauseOnLostFocus",true),
+        e("animation_settings","Animation Settings","Disables view bobbing for a steadier camera.",ModuleCategory.RENDER,"bobView",false),
+        e("no_fog","No Fog","Reduces darkness and screen effect overlays where supported.",ModuleCategory.VISUALS,"darknessEffectScale",0.0),
+        e("custom_crosshair","Custom Crosshair","Uses the vanilla crosshair visibility setting.",ModuleCategory.VISUALS,"hideGui",false),
+        e("chat_customizer","Chat Customizer","Enables chat colors and links.",ModuleCategory.UTILITY,"chatColors",true),
+        e("reduced_chat_opacity","Reduced Chat Opacity","Adjusts vanilla chat opacity.",ModuleCategory.UTILITY,"chatOpacity",0.75),
+        e("discrete_scroll","Discrete Scroll","Enables discrete mouse scrolling.",ModuleCategory.UTILITY,"discreteMouseScroll",true),
+        e("touchscreen_mode","Touchscreen Mode","Enables touchscreen-friendly input behavior.",ModuleCategory.UTILITY,"touchscreen",true),
+        e("smooth_camera","Smooth Camera","Enables the vanilla cinematic camera option.",ModuleCategory.RENDER,"smoothCamera",true),
+        e("view_bobbing","View Bobbing","Disables vanilla view bobbing.",ModuleCategory.RENDER,"bobView",false),
+        e("entity_shadows","Entity Shadows","Disables entity shadows.",ModuleCategory.PERFORMANCE,"entityShadows",false),
+        e("clouds_fast","Fast Clouds","Uses fast cloud rendering.",ModuleCategory.RENDER,"cloudStatus","FAST"),
+        e("clouds_fancy","Fancy Clouds","Uses fancy cloud rendering.",ModuleCategory.RENDER,"cloudStatus","FANCY"),
+        e("particles_decreased","Decreased Particles","Uses decreased particle rendering.",ModuleCategory.PERFORMANCE,"particles","DECREASED"),
+        e("normal_particles","All Particles","Restores all particle rendering.",ModuleCategory.RENDER,"particles","ALL"),
+        e("fullscreen_toggle","Fullscreen Preference","Uses the vanilla fullscreen option.",ModuleCategory.UTILITY,"fullscreen",true),
+        e("debug_overlay","Debug Overlay Preference","Enables the vanilla debug overlay preference.",ModuleCategory.UTILITY,"renderDebug",true)
+    );
+
+    private static final String[][] EXTRA_HUD_FEATURES = {
+        {"biome_hud","Biome HUD","Displays the current biome."},
+        {"clock_hud","Clock HUD","Displays local time."},
+        {"keystrokes_hud","Keystrokes HUD","Displays movement key states."},
+        {"cps_counter","CPS Counter","Displays a local click counter."},
+        {"armor_hud","Armor HUD","Displays equipped armor durability."},
+        {"durability_hud","Durability HUD","Displays held-item durability."},
+        {"potion_hud","Potion HUD","Displays active status effects."},
+        {"target_hud","Target HUD","Displays the current crosshair target type."},
+        {"render_distance_hud","Render Distance HUD","Displays render distance."},
+        {"durability_alert","Durability Alert","Warns when held-item durability is low."},
+        {"low_health_alert","Low Health Alert","Warns when health is low."},
+        {"armor_alert","Armor Alert","Warns when equipped armor durability is low."},
+        {"ping_hud","Ping HUD","Displays server latency when available."},
+        {"memory_hud","Memory HUD","Displays JVM memory usage."},
+        {"server_info_hud","Server Info HUD","Displays the current server address."},
+        {"world_info_hud","World Info HUD","Displays the current dimension."},
+        {"player_list_hud","Player List HUD","Displays the online player count."},
+        {"custom_text","Custom Text","Displays a configurable MXR label."}
+    };
+
     public static void registerAll() {
         for (Entry entry : ENTRIES) {
+            ModuleRegistry.register(new VanillaOptionModule(entry.id(),entry.name(),entry.description(),
+                entry.category(),entry.option(),entry.enabledValue()));
+        }
+        for (Entry entry : ADDITIONAL_OPTIONS) {
             ModuleRegistry.register(new VanillaOptionModule(entry.id(),entry.name(),entry.description(),
                 entry.category(),entry.option(),entry.enabledValue()));
         }
         for (String[] feature : HUD_FEATURES) {
             ModuleRegistry.register(new HudFeatureModule(feature[0], feature[1], feature[2]));
         }
+        for (String[] feature : EXTRA_HUD_FEATURES) {
+            ModuleRegistry.register(new HudFeatureModule(feature[0], feature[1], feature[2]));
+        }
     }
-    public static int size() { return ENTRIES.size() + HUD_FEATURES.length; }
+    public static int size() { return ENTRIES.size() + ADDITIONAL_OPTIONS.size() + HUD_FEATURES.length + EXTRA_HUD_FEATURES.length; }
 }
