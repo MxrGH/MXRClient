@@ -20,7 +20,7 @@ public final class HudOverlay {
     @SubscribeEvent
     public static void render(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui) return;
+        if (mc.player == null) return;
         GuiGraphicsExtractor graphics = event.getGuiGraphics();
         int x = 8;
         int y = 8;
@@ -39,7 +39,7 @@ public final class HudOverlay {
         y = drawIfEnabled(graphics, mc, "memory_monitor",
             "Memory: " + usedMb + " / " + maxMb + " MB", x, y);
         y = drawIfEnabled(graphics, mc, "chunk_coordinates",
-            "Chunk: " + player.chunkPosition().x + ", " + player.chunkPosition().z, x, y);
+            "Chunk: " + player.chunkPosition().x() + ", " + player.chunkPosition().z(), x, y);
         y = drawIfEnabled(graphics, mc, "light_level_hud",
             "Light: " + player.level().getMaxLocalRawBrightness(player.blockPosition()), x, y);
     }
