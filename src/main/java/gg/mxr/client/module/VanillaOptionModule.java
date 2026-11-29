@@ -6,8 +6,10 @@ import gg.mxr.client.MXRClient;
 import net.minecraft.client.Minecraft;
 
 /**
- * Reversible wrapper around one public vanilla Option field.
- * The original value is captured once and restored on disable.
+ * Reversible wrapper around a vanilla client option.
+ * Modern Minecraft exposes most options through public accessor methods rather
+ * than public fields, so resolve the accessor first and only use public fields
+ * for the few legacy primitive preferences.
  */
 public final class VanillaOptionModule extends ClientModule {
     private final String optionField;
@@ -15,6 +17,8 @@ public final class VanillaOptionModule extends ClientModule {
     private Object option;
     private Object previousValue;
     private Method setter;
+    private Field primitiveField;
+    private Object options;
     private boolean captured;
 
     public VanillaOptionModule(String id, String name, String description, ModuleCategory category,
@@ -27,54 +31,79 @@ public final class VanillaOptionModule extends ClientModule {
     @Override protected void onEnable() {
         try {
             resolveOption();
-            Method getter = option.getClass().getMethod("get");
-            Object current = getter.invoke(option);
-            if (!captured) {
+            if (primitiveField != null) {
+                previousValue = primitiveField.get(options);
+                primitiveField.set(options, coerce(requestedValue, primitiveField.getType()));
+            } else {
+                Method getter = option.getClass().getMethod("get");
+                Object current = getter.invoke(option);
                 previousValue = current;
-                captured = true;
+                Object value = coerce(requestedValue, setter.getParameterTypes()[0]);
+                setter.invoke(option, value);
             }
-            Object value = coerce(requestedValue, setter.getParameterTypes()[0]);
-            setter.invoke(option, value);
+            captured = true;
         } catch (ReflectiveOperationException | IllegalArgumentException exception) {
-            captured = false;
-            previousValue = null;
-            option = null;
-            setter = null;
-            throw new IllegalStateException("Could not enable module '" + id()
-                + "': vanilla option '" + optionField + "' is unavailable or incompatible.", exception);
+            clearResolved();
+            throw new IllegalStateException("Could not enable '" + id()
+                + "': option '" + optionField + "' is not exposed by this Minecraft version.", exception);
         }
     }
 
     @Override protected void onDisable() {
         if (!captured) return;
         try {
-            setter.invoke(option, previousValue);
+            if (primitiveField != null) primitiveField.set(options, previousValue);
+            else setter.invoke(option, previousValue);
             captured = false;
             previousValue = null;
-            option = null;
-            setter = null;
+            clearResolved();
         } catch (ReflectiveOperationException | IllegalArgumentException exception) {
-            // Keep the captured state so a later disable attempt can retry restoration.
-            throw new IllegalStateException("Could not restore vanilla option '" + optionField
+            throw new IllegalStateException("Could not restore option '" + optionField
                 + "' while disabling '" + id() + "'.", exception);
         }
     }
 
     private void resolveOption() throws ReflectiveOperationException {
-        Object options = Minecraft.getInstance().options;
-        Field field = options.getClass().getField(optionField);
-        option = field.get(options);
-        Method getter = option.getClass().getMethod("get");
-        Class<?> valueType = getter.getReturnType();
-        setter = null;
-        for (Method candidate : option.getClass().getMethods()) {
-            if (candidate.getName().equals("set") && candidate.getParameterCount() == 1
-                && compatible(candidate.getParameterTypes()[0], valueType)) {
-                setter = candidate;
-                break;
+        options = Minecraft.getInstance().options;
+
+        // In current Minecraft, OptionInstance values are exposed as methods
+        // such as gamma(), renderDistance(), and cloudStatus().
+        try {
+            Method accessor = options.getClass().getMethod(optionField);
+            if (accessor.getParameterCount() == 0) {
+                option = accessor.invoke(options);
+                if (option != null) {
+                    Method getter = option.getClass().getMethod("get");
+                    Class<?> valueType = getter.getReturnType();
+                    for (Method candidate : option.getClass().getMethods()) {
+                        if (candidate.getName().equals("set") && candidate.getParameterCount() == 1
+                            && compatible(candidate.getParameterTypes()[0], valueType)) {
+                            setter = candidate;
+                            break;
+                        }
+                    }
+                    if (setter != null) return;
+                }
             }
+        } catch (NoSuchMethodException ignored) {
+            // Try a public primitive preference below.
         }
-        if (setter == null) throw new NoSuchMethodException("No compatible set method for " + optionField);
+
+        Field field = options.getClass().getField(optionField);
+        if (field.getType().isPrimitive() || field.getType() == Boolean.class
+            || field.getType() == Integer.class || field.getType() == Double.class
+            || field.getType() == Float.class || field.getType() == Long.class) {
+            primitiveField = field;
+            return;
+        }
+        throw new NoSuchMethodException("No public OptionInstance accessor or primitive field: " + optionField);
+    }
+
+    private void clearResolved() {
+        option = null;
+        setter = null;
+        primitiveField = null;
+        options = null;
     }
 
     private static boolean compatible(Class<?> parameter, Class<?> value) {
