@@ -3,7 +3,11 @@ package gg.mxr.client.module;
 /** A HUD feature or local coordinate utility with shared lightweight rendering. */
 public final class HudFeatureModule extends ClientModule {
     public HudFeatureModule(String id, String name, String description) {
-        super(id, name, description, ModuleCategory.HUD);
+        this(id, name, description, ModuleCategory.HUD);
+    }
+
+    public HudFeatureModule(String id, String name, String description, ModuleCategory category) {
+        super(id, name, description, category);
     }
 
     @Override protected void onEnable() {
