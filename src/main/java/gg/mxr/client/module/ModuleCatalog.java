@@ -168,7 +168,7 @@ public final class ModuleCatalog {
             ModuleRegistry.register(new HudFeatureModule(feature[0], feature[1], feature[2], categoryForFeature(feature[0])));
         }
         for (String[] feature : EXTRA_HUD_FEATURES) {
-            ModuleRegistry.register(new HudFeatureModule(feature[0], feature[1], feature[2]));
+            ModuleRegistry.register(new HudFeatureModule(feature[0], feature[1], feature[2], categoryForFeature(feature[0])));
         }
     }
     public static int size() { return ENTRIES.size() + ADDITIONAL_OPTIONS.size() + HUD_FEATURES.length + EXTRA_HUD_FEATURES.length; }
