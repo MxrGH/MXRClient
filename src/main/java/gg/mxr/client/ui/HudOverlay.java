@@ -53,6 +53,8 @@ public final class HudOverlay {
             "Keys: " + key("W", mc.options.keyUp.isDown()) + key("A", mc.options.keyLeft.isDown())
                 + key("S", mc.options.keyDown.isDown()) + key("D", mc.options.keyRight.isDown())
                 + key("SPACE", mc.options.keyJump.isDown()), x, y);
+        y = drawIfEnabled(graphics, mc, "cps_counter",
+            "CPS: " + HudInputTracker.clicksPerSecond(), x, y);
         y = drawIfEnabled(graphics, mc, "biome_hud",
             "Biome: " + player.level().getBiome(player.blockPosition()).unwrapKey()
                 .map(Object::toString).orElse("unknown"), x, y);
