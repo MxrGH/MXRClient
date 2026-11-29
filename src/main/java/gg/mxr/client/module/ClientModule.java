@@ -2,7 +2,7 @@ package gg.mxr.client.module;
 
 import java.util.Objects;
 
-/** Base metadata and lifecycle for an MXR module. */
+/** Base metadata and failure-safe lifecycle for an MXR module. */
 public abstract class ClientModule {
     private final String id;
     private final String name;
@@ -18,14 +18,22 @@ public abstract class ClientModule {
         this.category = Objects.requireNonNull(category, "category");
     }
 
-    public final void setEnabled(boolean enabled) {
-        if (this.enabled == enabled) return;
-        this.enabled = enabled;
-        if (enabled) onEnable();
-        else onDisable();
+    /**
+     * Changes state only after the lifecycle callback succeeds. A broken option
+     * therefore cannot leave the GUI showing a module as enabled when it failed.
+     */
+    public final synchronized void setEnabled(boolean requested) {
+        if (enabled == requested) return;
+        if (requested) {
+            onEnable();
+            enabled = true;
+        } else {
+            onDisable();
+            enabled = false;
+        }
     }
 
-    public final void toggle() { setEnabled(!enabled); }
+    public final void toggle() { setEnabled(!isEnabled()); }
     protected void onEnable() {}
     protected void onDisable() {}
     public final String id() { return id; }
@@ -33,8 +41,8 @@ public abstract class ClientModule {
     public final String description() { return description; }
     public final ModuleCategory category() { return category; }
     public final int keyCode() { return keyCode; }
-    public final void setKeyCode(int keyCode) { this.keyCode = keyCode; }
-    public final boolean isEnabled() { return enabled; }
+    public final void setKeyCode(int keyCode) { this.keyCode = Math.max(0, keyCode); }
+    public final synchronized boolean isEnabled() { return enabled; }
 
     private static String requireText(String value, String field) {
         Objects.requireNonNull(value, field);
