@@ -8,7 +8,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.InputEvent;
-import org.lwjgl.glfw.GLFW;
 
 /** Tracks only local physical mouse presses for the optional CPS HUD. */
 @EventBusSubscriber(modid = MXRClient.MOD_ID, value = Dist.CLIENT)
@@ -19,9 +18,9 @@ public final class HudInputTracker {
     @SubscribeEvent
     public static void onMouseButton(InputEvent.MouseButton.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.screen != null
-                || event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT
-                || event.getAction() != GLFW.GLFW_PRESS) return;
+        if (minecraft.player == null || minecraft.gui.screen() != null
+                || event.getButton() != 0
+                || event.getAction() != 1) return;
         long now = System.currentTimeMillis();
         synchronized (LEFT_CLICKS) {
             LEFT_CLICKS.addLast(now);
