@@ -49,14 +49,14 @@ public final class VanillaOptionModule extends ClientModule {
         if (!captured) return;
         try {
             setter.invoke(option, previousValue);
-        } catch (ReflectiveOperationException | IllegalArgumentException exception) {
-            throw new IllegalStateException("Could not restore vanilla option '" + optionField
-                + "' while disabling '" + id() + "'.", exception);
-        } finally {
             captured = false;
             previousValue = null;
             option = null;
             setter = null;
+        } catch (ReflectiveOperationException | IllegalArgumentException exception) {
+            // Keep the captured state so a later disable attempt can retry restoration.
+            throw new IllegalStateException("Could not restore vanilla option '" + optionField
+                + "' while disabling '" + id() + "'.", exception);
         }
     }
 
