@@ -142,6 +142,19 @@ public final class ModuleCatalog {
         {"inventory_preview","Inventory Preview","Displays a compact inventory summary."}
     };
 
+    private static ModuleCategory categoryForFeature(String id) {
+        return switch (id) {
+            case "target_hud" -> ModuleCategory.COMBAT;
+            case "biome_hud", "world_info_hud", "session_stats", "exploration_log",
+                 "coordinate_notes", "map_markers", "waypoint_share" -> ModuleCategory.WORLD;
+            case "armor_hud", "durability_hud", "potion_hud", "durability_alert",
+                 "low_health_alert", "armor_alert", "player_list_hud", "inventory_preview" -> ModuleCategory.PLAYER;
+            case "render_distance_hud", "memory_hud" -> ModuleCategory.PERFORMANCE;
+            case "ping_hud", "server_info_hud" -> ModuleCategory.UTILITY;
+            default -> ModuleCategory.HUD;
+        };
+    }
+
     public static void registerAll() {
         for (Entry entry : ENTRIES) {
             ModuleRegistry.register(new VanillaOptionModule(entry.id(),entry.name(),entry.description(),
@@ -152,7 +165,7 @@ public final class ModuleCatalog {
                 entry.category(),entry.option(),entry.enabledValue()));
         }
         for (String[] feature : HUD_FEATURES) {
-            ModuleRegistry.register(new HudFeatureModule(feature[0], feature[1], feature[2]));
+            ModuleRegistry.register(new HudFeatureModule(feature[0], feature[1], feature[2], categoryForFeature(feature[0])));
         }
         for (String[] feature : EXTRA_HUD_FEATURES) {
             ModuleRegistry.register(new HudFeatureModule(feature[0], feature[1], feature[2]));
