@@ -69,11 +69,9 @@ public final class HudOverlay {
         y = drawIfEnabled(graphics, mc, "low_health_alert",
             player.getHealth() <= 6.0f ? "WARNING: low health" : "", x, y);
         y = drawIfEnabled(graphics, mc, "armor_hud",
-            "Armor pieces: " + (int) player.getArmorSlots().filter(stack -> !stack.isEmpty()).count(), x, y);
+            "Armor pieces: " + armorCount(player), x, y);
         y = drawIfEnabled(graphics, mc, "armor_alert",
-            player.getArmorSlots().anyMatch(stack -> stack.isDamageableItem()
-                && stack.getMaxDamage() - stack.getDamageValue() <= 10)
-                ? "WARNING: armor durability low" : "", x, y);
+            armorNeedsRepair(player) ? "WARNING: armor durability low" : "", x, y);
         y = drawIfEnabled(graphics, mc, "target_hud",
             "Target: " + (mc.hitResult == null ? "none" : mc.hitResult.getType().name()), x, y);
         y = drawIfEnabled(graphics, mc, "render_distance_hud",
@@ -97,6 +95,21 @@ public final class HudOverlay {
             "Map marker location: " + player.blockPosition().toShortString(), x, y);
         y = drawIfEnabled(graphics, mc, "waypoint_share",
             "Waypoint export location: " + player.blockPosition().toShortString(), x, y);
+        y = drawIfEnabled(graphics, mc, "inventory_preview",
+            "Inventory: " + player.getInventory().getNonEquipmentItems().size() + " slots/items", x, y);
+    }
+
+    private static int armorCount(Player player) {
+        int count = 0;
+        for (ItemStack stack : player.getArmorSlots()) if (!stack.isEmpty()) count++;
+        return count;
+    }
+
+    private static boolean armorNeedsRepair(Player player) {
+        for (ItemStack stack : player.getArmorSlots()) {
+            if (stack.isDamageableItem() && stack.getMaxDamage() - stack.getDamageValue() <= 10) return true;
+        }
+        return false;
     }
 
     private static String key(String name, boolean down) { return down ? "[" + name + "] " : ""; }
