@@ -310,7 +310,7 @@ public final class ClickGuiScreen extends Screen {
         if(tab.equals("Modules")){
             int sidebarX=windowX+18,contentX=sidebarX+174+22;
             if(mouseX>=contentX && mouseX<=windowX+windowW-12 && mouseY>=windowY+180 && mouseY<=windowY+windowH-48){
-                List<ClientModule> modules=ModuleRegistry.inCategory(category);
+                List<ClientModule> modules=new ArrayList<>(ModuleRegistry.inCategory(category));
                 int columns=(windowW-(contentX-windowX)-20)>=700?2:1;
                 int rows=(modules.size()+columns-1)/columns;
                 int top=windowY+187,bottom=windowY+windowH-57;
