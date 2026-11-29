@@ -17,12 +17,12 @@ import net.minecraft.network.chat.Component;
 
 /** Branded, rounded MXR client dashboard with readable category navigation. */
 public final class ClickGuiScreen extends Screen {
-    private static final int BACKDROP=0xB9000000;
-    private static final int PANEL=0xFF11141B;
-    private static final int HEADER=0xFF171C27;
-    private static final int SURFACE=0xFF202735;
-    private static final int SURFACE_HOVER=0xFF2B374A;
-    private static final int SURFACE_SELECTED=0xFF26334A;
+    private static final int BACKDROP=0x26000000;
+    private static final int PANEL=0xC811141B;
+    private static final int HEADER=0xD0171C27;
+    private static final int SURFACE=0xB8202735;
+    private static final int SURFACE_HOVER=0xD02B374A;
+    private static final int SURFACE_SELECTED=0xD026334A;
     private static final int TEXT=0xFFF3F6FC;
     private static final int MUTED=0xFFAAB5C6;
     private static final int SUBTLE=0xFF74839A;
@@ -35,7 +35,7 @@ public final class ClickGuiScreen extends Screen {
 
     private String tab="Modules";
     private ModuleCategory category=ModuleCategory.COMBAT;
-    private int moduleScrollRows;
+    private int moduleScrollRows;\n    private int categoryScroll;
     private int performanceScroll;
     private int windowX,windowY,windowW,windowH;
 
@@ -64,7 +64,7 @@ public final class ClickGuiScreen extends Screen {
         g.text(font,"CLIENT",windowX+70,windowY+35,CYAN,false);
         g.text(font,"JAVA 26.3  •  NEOFORGE",windowX+128,windowY+27,SUBTLE,false);
         RoundedDrawing.fill(g,windowX+windowW-136,windowY+23,112,26,13,0xFF202B3B);
-        g.text(font,"BUILD 51",windowX+windowW-111,windowY+32,CYAN,true);
+        g.text(font,"BUILD 57",windowX+windowW-111,windowY+32,CYAN,true);
 
         // Compact top-level navigation.
         int tabX=windowX+22,tabY=windowY+88;
@@ -90,35 +90,56 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void renderModulesPage(GuiGraphicsExtractor g,int mx,int my){
-        int sidebarX=windowX+18;
-        int sidebarW=174;
-        int contentX=sidebarX+sidebarW+22;
-        int contentW=windowW-(contentX-windowX)-20;
-        int contentTop=windowY+140;
-        g.text(font,"CATEGORIES",sidebarX+4,contentTop,SUBTLE,true);
+        int left=windowX+28;
+        int contentW=windowW-56;
+        int titleY=windowY+140;
+        g.text(font,"MODULE CATEGORIES",left,titleY,SUBTLE,true);
 
-        int cy=contentTop+24;
-        for(ModuleCategory c:ModuleCategory.values()){
-            int count=ModuleRegistry.inCategory(c).size();
-            boolean selected=category==c;
-            boolean hovered=inside(mx,my,sidebarX,cy,sidebarW,34);
-            if(selected)RoundedDrawing.fill(g,sidebarX,cy,sidebarW,34,10,SURFACE_SELECTED);
-            else if(hovered)RoundedDrawing.fill(g,sidebarX,cy,sidebarW,34,10,SURFACE_HOVER);
-            RoundedDrawing.fill(g,sidebarX+8,cy+7,20,20,7,selected?ACCENT:0xFF35445A);
-            String icon=c.displayName().substring(0,1);
-            g.text(font,icon,sidebarX+15,cy+13,TEXT,true);
-            g.text(font,c.displayName(),sidebarX+37,cy+13,selected?TEXT:MUTED,selected);
-            String amount=Integer.toString(count);
-            g.text(font,amount,sidebarX+sidebarW-12-font.width(amount),cy+13,selected?CYAN:SUBTLE,false);
-            cy+=39;
+        // Browser-style horizontal category tabs. Wheel over this strip to browse
+        // categories without squeezing the game view into a narrow sidebar.
+        ModuleCategory[] categories=ModuleCategory.values();
+        int stripY=titleY+22;
+        int tabX=left;
+        int right=windowX+windowW-28;
+        int[] tabWidths=new int[categories.length];
+        for(int i=0;i<categories.length;i++)tabWidths[i]=font.width(categories[i].displayName())+34;
+        int totalWidth=0;
+        for(int w:tabWidths)totalWidth+=w+7;
+        int maxStart=0;
+        int used=0;
+        while(maxStart<categories.length-1 && used+tabWidths[maxStart]+7<contentW){
+            used+=tabWidths[maxStart]+7;
+            maxStart++;
         }
+        categoryScroll=clamp(categoryScroll,0,Math.max(0,categories.length-1));
+        int drawn=0;
+        for(int i=categoryScroll;i<categories.length;i++){
+            int tw=tabWidths[i];
+            if(tabX+tw>right)break;
+            ModuleCategory c=categories[i];
+            boolean selected=category==c;
+            boolean hovered=inside(mx,my,tabX,stripY,tw,31);
+            if(selected)RoundedDrawing.fill(g,tabX,stripY,tw,31,11,SURFACE_SELECTED);
+            else if(hovered)RoundedDrawing.fill(g,tabX,stripY,tw,31,11,SURFACE_HOVER);
+            RoundedDrawing.fill(g,tabX+8,stripY+7,17,17,6,selected?ACCENT:0x9935445A);
+            g.text(font,c.displayName().substring(0,1),tabX+14,stripY+12,TEXT,true);
+            g.text(font,c.displayName(),tabX+30,stripY+11,selected?TEXT:MUTED,selected);
+            String count=Integer.toString(ModuleRegistry.inCategory(c).size());
+            g.text(font,count,tabX+tw-10-font.width(count),stripY+11,selected?CYAN:SUBTLE,false);
+            tabX+=tw+7;
+            drawn++;
+        }
+        if(categoryScroll>0)g.text(font,"‹",left-16,stripY+9,CYAN,true);
+        if(tabX<right && categoryScroll+drawn<categories.length)g.text(font,"›",right-8,stripY+9,CYAN,true);
 
-        g.text(font,category.displayName(),contentX,contentTop,TEXT,true);
         List<ClientModule> modules=new ArrayList<>(ModuleRegistry.inCategory(category));
         int enabled=(int)modules.stream().filter(ClientModule::isEnabled).count();
+        int contentX=left;
+        int contentTop=stripY+43;
+        g.text(font,category.displayName(),contentX,contentTop,TEXT,true);
         g.text(font,modules.size()+" modules  •  "+enabled+" enabled",contentX,contentTop+19,MUTED,false);
 
-        int top=contentTop+47;
+        int top=contentTop+43;
         int bottom=windowY+windowH-57;
         int gap=11,cardH=104;
         int columns=contentW>=700?2:1;
@@ -138,12 +159,9 @@ public final class ClickGuiScreen extends Screen {
                 ClientModule module=modules.get(index);
                 int x=contentX+col*(cardW+gap);
                 boolean hovered=inside(mx,my,x,y,cardW,cardH);
-                RoundedDrawing.fill(g,x,y,cardW,cardH,13,hovered?SURFACE_HOVER:SURFACE);
-
-                // Small branded module glyph.
-                RoundedDrawing.fill(g,x+12,y+12,27,27,9,module.isEnabled()?0xFF39345F:0xFF303B4D);
-                g.text(font,module.name().substring(0,1).toUpperCase(),x+21,y+22,module.isEnabled()?0xFFC7C0FF:CYAN,true);
-
+                RoundedDrawing.fill(g,x,y,cardW,cardH,14,hovered?SURFACE_HOVER:SURFACE);
+                RoundedDrawing.fill(g,x+12,y+12,28,28,10,module.isEnabled()?0xFF39345F:0xCC303B4D);
+                g.text(font,module.name().substring(0,1).toUpperCase(),x+22,y+22,module.isEnabled()?0xFFC7C0FF:CYAN,true);
                 float target=module.isEnabled()?1.0f:0.0f;
                 float progress=ANIMATION.getOrDefault(module.id(),target);
                 progress+=(target-progress)*step;
@@ -151,7 +169,6 @@ public final class ClickGuiScreen extends Screen {
                 int toggleX=x+cardW-54;
                 RoundedDrawing.fill(g,toggleX,y+14,40,22,11,lerpColor(0xFF3A4658,ACCENT,progress));
                 RoundedDrawing.fill(g,toggleX+3+Math.round(progress*18),y+17,16,16,8,0xFFF8FAFF);
-
                 g.text(font,fit(module.name(),cardW-88),x+48,y+22,TEXT,true);
                 String error=MODULE_ERRORS.get(module.id());
                 String description=error==null?module.description():"Unavailable: "+error;
@@ -159,9 +176,7 @@ public final class ClickGuiScreen extends Screen {
                 if(module.isEnabled()){
                     RoundedDrawing.fill(g,x+13,y+78,7,7,3,CYAN);
                     g.text(font,"ENABLED",x+25,y+85,0xFFB8F4EC,true);
-                }else{
-                    g.text(font,"DISABLED",x+13,y+85,SUBTLE,false);
-                }
+                }else g.text(font,"DISABLED",x+13,y+85,SUBTLE,false);
             }
         }
         if(modules.isEmpty()){
@@ -169,15 +184,13 @@ public final class ClickGuiScreen extends Screen {
             g.text(font,"No modules in this category yet",contentX+18,top+28,MUTED,false);
         }
         if(totalRows>visibleRows){
-            int trackX=windowX+windowW-13;
-            int trackY=top;
-            int trackH=bottom-top;
-            RoundedDrawing.fill(g,trackX,trackY,4,trackH,2,0xFF303A4A);
+            int trackX=windowX+windowW-13,trackY=top,trackH=bottom-top;
+            RoundedDrawing.fill(g,trackX,trackY,4,trackH,2,0xAA303A4A);
             int thumbH=Math.max(24,trackH*visibleRows/totalRows);
             int thumbY=trackY+(trackH-thumbH)*moduleScrollRows/Math.max(1,totalRows-visibleRows);
             RoundedDrawing.fill(g,trackX,thumbY,4,thumbH,2,CYAN);
         }
-        g.text(font,"SCROLL TO BROWSE  •  CLICK A MODULE TO TOGGLE",contentX,bottom+13,SUBTLE,false);
+        g.text(font,"SCROLL TO BROWSE MODULES  •  SCROLL OVER TABS TO CHANGE CATEGORY",contentX,bottom+13,SUBTLE,false);
     }
 
     private void renderPerformancePage(GuiGraphicsExtractor g,int mx,int my){
@@ -255,16 +268,19 @@ public final class ClickGuiScreen extends Screen {
             tabX+=hitW+8;
         }
         if(tab.equals("Modules")){
-            int sidebarX=windowX+18,sidebarW=174,cy=windowY+164;
-            for(ModuleCategory c:ModuleCategory.values()){
-                if(inside(mx,my,sidebarX,cy,sidebarW,34)){
-                    category=c;moduleScrollRows=0;return true;
+            ModuleCategory[] categories=ModuleCategory.values();
+            int left=windowX+28,right=windowX+windowW-28;
+            int stripY=windowY+162,tabX=left;
+            for(int i=categoryScroll;i<categories.length;i++){
+                int tw=font.width(categories[i].displayName())+34;
+                if(tabX+tw>right)break;
+                if(inside(mx,my,tabX,stripY,tw,31)){
+                    category=categories[i];moduleScrollRows=0;return true;
                 }
-                cy+=39;
+                tabX+=tw+7;
             }
-            int contentX=sidebarX+sidebarW+22;
-            int contentW=windowW-(contentX-windowX)-20;
-            int top=windowY+187,bottom=windowY+windowH-57;
+            int contentX=left,contentW=windowW-56;
+            int top=windowY+248,bottom=windowY+windowH-57;
             int gap=11,cardH=104,columns=contentW>=700?2:1;
             int cardW=(contentW-gap*(columns-1))/columns;
             int visibleRows=Math.max(1,(bottom-top+gap)/(cardH+gap));
@@ -279,10 +295,8 @@ public final class ClickGuiScreen extends Screen {
                     int x=contentX+col*(cardW+gap);
                     if(inside(mx,my,x,y,cardW,cardH)){
                         ClientModule module=modules.get(index);
-                        try{
-                            module.toggle();
-                            MODULE_ERRORS.remove(module.id());
-                        }catch(RuntimeException exception){
+                        try{module.toggle();MODULE_ERRORS.remove(module.id());}
+                        catch(RuntimeException exception){
                             String message=exception.getMessage()==null?"Activation failed":exception.getMessage();
                             MODULE_ERRORS.put(module.id(),message);
                             MXRClient.LOGGER.warn("Could not toggle MXR module {}.",module.id(),exception);
@@ -308,12 +322,19 @@ public final class ClickGuiScreen extends Screen {
     @Override public boolean mouseScrolled(double mouseX,double mouseY,double scrollX,double scrollY){
         updateBounds();
         if(tab.equals("Modules")){
-            int sidebarX=windowX+18,contentX=sidebarX+174+22;
-            if(mouseX>=contentX && mouseX<=windowX+windowW-12 && mouseY>=windowY+180 && mouseY<=windowY+windowH-48){
+            int left=windowX+28;
+            int stripY=windowY+162;
+            if(mouseY>=stripY-4 && mouseY<=stripY+36 && mouseX>=left && mouseX<=windowX+windowW-28){
+                ModuleCategory[] categories=ModuleCategory.values();
+                categoryScroll=clamp(categoryScroll-(int)Math.signum(scrollY),0,Math.max(0,categories.length-1));
+                return true;
+            }
+            int contentX=left;
+            if(mouseX>=contentX && mouseX<=windowX+windowW-12 && mouseY>=windowY+205 && mouseY<=windowY+windowH-48){
                 List<ClientModule> modules=new ArrayList<>(ModuleRegistry.inCategory(category));
-                int columns=(windowW-(contentX-windowX)-20)>=700?2:1;
+                int columns=(windowW-56)>=700?2:1;
                 int rows=(modules.size()+columns-1)/columns;
-                int top=windowY+187,bottom=windowY+windowH-57;
+                int top=windowY+248,bottom=windowY+windowH-57;
                 int visible=Math.max(1,(bottom-top+11)/115);
                 moduleScrollRows=clamp(moduleScrollRows-(int)Math.signum(scrollY),0,Math.max(0,rows-visible));
                 return true;
