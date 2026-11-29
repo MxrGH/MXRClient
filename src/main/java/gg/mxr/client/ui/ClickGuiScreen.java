@@ -43,8 +43,8 @@ public final class ClickGuiScreen extends Screen {
     public ClickGuiScreen(){super(Component.translatable("screen.mxrclient.click_gui"));}
 
     private void updateBounds(){
-        windowW=Math.min(1180,Math.max(360,width-24));
-        windowH=Math.min(700,Math.max(360,height-24));
+        windowW=Math.min(1180,Math.max(320,width-20));
+        windowH=Math.min(700,Math.max(320,height-20));
         windowX=(width-windowW)/2;
         windowY=(height-windowH)/2;
     }
@@ -63,9 +63,11 @@ public final class ClickGuiScreen extends Screen {
         g.text(font,"M",windowX+34,windowY+33,TEXT,true);
         g.text(font,"MXR",windowX+70,windowY+18,TEXT,true);
         g.text(font,"CLIENT",windowX+70,windowY+35,CYAN,false);
-        g.text(font,"JAVA 26.3  •  NEOFORGE",windowX+128,windowY+27,SUBTLE,false);
-        RoundedDrawing.fill(g,windowX+windowW-136,windowY+23,112,26,13,0xFF202B3B);
-        g.text(font,"BUILD 57",windowX+windowW-111,windowY+32,CYAN,true);
+        if(windowW>=560)g.text(font,"JAVA 26.3  •  NEOFORGE",windowX+128,windowY+27,SUBTLE,false);
+        if(windowW>=560){
+            RoundedDrawing.fill(g,windowX+windowW-136,windowY+23,112,26,13,0xFF202B3B);
+            g.text(font,"BUILD 57",windowX+windowW-111,windowY+32,CYAN,true);
+        }
 
         // Compact top-level navigation.
         int tabX=windowX+22,tabY=windowY+88;
@@ -141,8 +143,8 @@ public final class ClickGuiScreen extends Screen {
         g.text(font,modules.size()+" modules  •  "+enabled+" enabled",contentX,contentTop+19,MUTED,false);
 
         int top=contentTop+43;
-        int bottom=windowY+windowH-57;
-        int gap=11,cardH=104;
+        int bottom=windowY+windowH-76;
+        int gap=9,cardH=Math.min(104,Math.max(72,bottom-top));
         int columns=contentW>=700?2:1;
         int cardW=(contentW-gap*(columns-1))/columns;
         int visibleRows=Math.max(1,(bottom-top+gap)/(cardH+gap));
@@ -191,7 +193,7 @@ public final class ClickGuiScreen extends Screen {
             int thumbY=trackY+(trackH-thumbH)*moduleScrollRows/Math.max(1,totalRows-visibleRows);
             RoundedDrawing.fill(g,trackX,thumbY,4,thumbH,2,CYAN);
         }
-        g.text(font,"SCROLL TO BROWSE MODULES  •  SCROLL OVER TABS TO CHANGE CATEGORY",contentX,bottom+13,SUBTLE,false);
+        g.text(font,"SCROLL TO BROWSE  •  SCROLL TABS TO CHANGE CATEGORY",contentX,bottom+14,SUBTLE,false);
     }
 
     private void renderPerformancePage(GuiGraphicsExtractor g,int mx,int my){
@@ -237,14 +239,13 @@ public final class ClickGuiScreen extends Screen {
         g.text(font,"Development build — in-game compatibility testing is still required.",x+18,y+179,TEXT,false);
     }
 
-    private static String fit(String value,int maxWidth){
+    private String fit(String value,int maxWidth){
         if(value==null)return "";
-        if(fontlessWidth(value)<=maxWidth)return value;
+        if(font.width(value)<=maxWidth)return value;
         String text=value;
-        while(!text.isEmpty() && fontlessWidth(text+"…")>maxWidth)text=text.substring(0,text.length()-1);
+        while(!text.isEmpty() && font.width(text+"…")>maxWidth)text=text.substring(0,text.length()-1);
         return text.isEmpty()?"…":text+"…";
     }
-    private static int fontlessWidth(String value){return value.length()*6;}
     private static int clamp(int value,int min,int max){return Math.max(min,Math.min(max,value));}
     private static boolean inside(double mx,double my,int x,int y,int w,int h){return mx>=x&&mx<=x+w&&my>=y&&my<=y+h;}
 
@@ -281,8 +282,8 @@ public final class ClickGuiScreen extends Screen {
                 categoryTabX+=tw+7;
             }
             int contentX=left,contentW=windowW-56;
-            int top=windowY+248,bottom=windowY+windowH-57;
-            int gap=11,cardH=104,columns=contentW>=700?2:1;
+            int top=windowY+248,bottom=windowY+windowH-76;
+            int gap=9,cardH=Math.min(104,Math.max(72,bottom-top)),columns=contentW>=700?2:1;
             int cardW=(contentW-gap*(columns-1))/columns;
             int visibleRows=Math.max(1,(bottom-top+gap)/(cardH+gap));
             List<ClientModule> modules=new ArrayList<>(ModuleRegistry.inCategory(category));
@@ -331,12 +332,13 @@ public final class ClickGuiScreen extends Screen {
                 return true;
             }
             int contentX=left;
-            if(mouseX>=contentX && mouseX<=windowX+windowW-12 && mouseY>=windowY+205 && mouseY<=windowY+windowH-48){
+            if(mouseX>=contentX && mouseX<=windowX+windowW-12 && mouseY>=windowY+205 && mouseY<=windowY+windowH-76){
                 List<ClientModule> modules=new ArrayList<>(ModuleRegistry.inCategory(category));
                 int columns=(windowW-56)>=700?2:1;
                 int rows=(modules.size()+columns-1)/columns;
-                int top=windowY+248,bottom=windowY+windowH-57;
-                int visible=Math.max(1,(bottom-top+11)/115);
+                int top=windowY+248,bottom=windowY+windowH-76;
+                int cardH=Math.min(104,Math.max(72,bottom-top));
+                int visible=Math.max(1,(bottom-top+9)/(cardH+9));
                 moduleScrollRows=clamp(moduleScrollRows-(int)Math.signum(scrollY),0,Math.max(0,rows-visible));
                 return true;
             }
