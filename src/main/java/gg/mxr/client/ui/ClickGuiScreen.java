@@ -5,6 +5,7 @@ import java.util.List;
 import gg.mxr.client.module.ClientModule;
 import gg.mxr.client.module.ModuleCategory;
 import gg.mxr.client.module.ModuleRegistry;
+import gg.mxr.client.MXRClient;
 import gg.mxr.client.performance.PerformanceProfile;
 import gg.mxr.client.performance.PerformanceSettings;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -111,7 +112,13 @@ public final class ClickGuiScreen extends Screen {
             int top=body+40;
             for(int i=scroll;i<modules.size();i++){int visible=i-scroll,col=visible%columns,row=visible/columns;
                 int mx0=x+12+col*(cardW+gap),my0=top+row*(cardH+gap);
-                if(inside(mx,my,mx0,my0,cardW,cardH)){modules.get(i).toggle();return true;}}
+                if(inside(mx,my,mx0,my0,cardW,cardH)){
+                    try { modules.get(i).toggle(); }
+                    catch (RuntimeException exception) {
+                        MXRClient.LOGGER.warn("Could not toggle MXR module {}.", modules.get(i).id(), exception);
+                    }
+                    return true;
+                }}
         }
         if(tab.equals("Performance")){
             int py=y+116+18+54;
