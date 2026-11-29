@@ -35,7 +35,8 @@ public final class ClickGuiScreen extends Screen {
 
     private String tab="Modules";
     private ModuleCategory category=ModuleCategory.COMBAT;
-    private int moduleScrollRows;\n    private int categoryScroll;
+    private int moduleScrollRows;
+    private int categoryScroll;
     private int performanceScroll;
     private int windowX,windowY,windowW,windowH;
 
