@@ -5,55 +5,96 @@ import java.lang.reflect.Method;
 import gg.mxr.client.MXRClient;
 import net.minecraft.client.Minecraft;
 
-/** Reversible toggle for a native Minecraft client option. */
+/**
+ * Reversible wrapper around one public vanilla Option field.
+ * The original value is captured once and restored on disable.
+ */
 public final class VanillaOptionModule extends ClientModule {
     private final String optionField;
     private final Object requestedValue;
+    private Object option;
     private Object previousValue;
+    private Method setter;
     private boolean captured;
 
-    public VanillaOptionModule(String id,String name,String description,ModuleCategory category,
-                               String optionField,Object requestedValue) {
-        super(id,name,description,category);
-        this.optionField=optionField;
-        this.requestedValue=requestedValue;
+    public VanillaOptionModule(String id, String name, String description, ModuleCategory category,
+                               String optionField, Object requestedValue) {
+        super(id, name, description, category);
+        this.optionField = optionField;
+        this.requestedValue = requestedValue;
     }
 
     @Override protected void onEnable() {
-        apply(true);
-    }
-    @Override protected void onDisable() {
-        apply(false);
-    }
-
-    private void apply(boolean enable) {
         try {
-            Object options=Minecraft.getInstance().options;
-            Field field=options.getClass().getField(optionField);
-            Object option=field.get(options);
-            Method getter=option.getClass().getMethod("get");
-            if(enable && !captured){previousValue=getter.invoke(option);captured=true;}
-            Object value=enable?coerce(requestedValue,getter.invoke(option).getClass()):previousValue;
-            for(Method method:option.getClass().getMethods()){
-                if(method.getName().equals("set")&&method.getParameterCount()==1){
-                    method.invoke(option,value);
-                    return;
-                }
+            resolveOption();
+            Method getter = option.getClass().getMethod("get");
+            Object current = getter.invoke(option);
+            if (!captured) {
+                previousValue = current;
+                captured = true;
             }
-        }catch(ReflectiveOperationException|IllegalArgumentException exception){
-            MXRClient.LOGGER.debug("Option {} is unavailable in this Minecraft version.",optionField);
+            Object value = coerce(requestedValue, setter.getParameterTypes()[0]);
+            setter.invoke(option, value);
+        } catch (ReflectiveOperationException | IllegalArgumentException exception) {
+            captured = false;
+            previousValue = null;
+            option = null;
+            setter = null;
+            throw new IllegalStateException("Could not enable module '" + id()
+                + "': vanilla option '" + optionField + "' is unavailable or incompatible.", exception);
         }
     }
 
-    @SuppressWarnings({"rawtypes","unchecked"})
-    private static Object coerce(Object requested,Class<?> currentType) {
-        if(currentType.isEnum() && requested instanceof String name)
-            return Enum.valueOf((Class<? extends Enum>)currentType,name);
-        if(requested instanceof Number number){
-            if(currentType==Integer.class)return number.intValue();
-            if(currentType==Float.class)return number.floatValue();
-            if(currentType==Double.class)return number.doubleValue();
-            if(currentType==Long.class)return number.longValue();
+    @Override protected void onDisable() {
+        if (!captured) return;
+        try {
+            setter.invoke(option, previousValue);
+        } catch (ReflectiveOperationException | IllegalArgumentException exception) {
+            throw new IllegalStateException("Could not restore vanilla option '" + optionField
+                + "' while disabling '" + id() + "'.", exception);
+        } finally {
+            captured = false;
+            previousValue = null;
+            option = null;
+            setter = null;
+        }
+    }
+
+    private void resolveOption() throws ReflectiveOperationException {
+        Object options = Minecraft.getInstance().options;
+        Field field = options.getClass().getField(optionField);
+        option = field.get(options);
+        Method getter = option.getClass().getMethod("get");
+        Class<?> valueType = getter.getReturnType();
+        setter = null;
+        for (Method candidate : option.getClass().getMethods()) {
+            if (candidate.getName().equals("set") && candidate.getParameterCount() == 1
+                && compatible(candidate.getParameterTypes()[0], valueType)) {
+                setter = candidate;
+                break;
+            }
+        }
+        if (setter == null) throw new NoSuchMethodException("No compatible set method for " + optionField);
+    }
+
+    private static boolean compatible(Class<?> parameter, Class<?> value) {
+        if (parameter.isAssignableFrom(value)) return true;
+        return (parameter == boolean.class && value == Boolean.class)
+            || (parameter == int.class && value == Integer.class)
+            || (parameter == float.class && value == Float.class)
+            || (parameter == double.class && value == Double.class)
+            || (parameter == long.class && value == Long.class);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static Object coerce(Object requested, Class<?> targetType) {
+        if (targetType.isEnum() && requested instanceof String name)
+            return Enum.valueOf((Class<? extends Enum>) targetType, name);
+        if (requested instanceof Number number) {
+            if (targetType == int.class || targetType == Integer.class) return number.intValue();
+            if (targetType == float.class || targetType == Float.class) return number.floatValue();
+            if (targetType == double.class || targetType == Double.class) return number.doubleValue();
+            if (targetType == long.class || targetType == Long.class) return number.longValue();
         }
         return requested;
     }
