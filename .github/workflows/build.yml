@@ -30,11 +30,14 @@ jobs:
       - name: Compile and test
         run: gradle build --no-daemon
 
-      - name: Verify JAR exists
+      - name: Verify and rename release JAR
         shell: bash
         run: |
-          test -n "$(find build/libs -maxdepth 1 -name '*.jar' -type f -print -quit)"
-          ls -lh build/libs/*.jar
+          mapfile -t JARS < <(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort)
+          test "${#JARS[@]}" -eq 1
+          ASSET="MXRClient-0.1.0-build-${{ github.run_number }}.jar"
+          cp "${JARS[0]}" "$ASSET"
+          ls -lh "$ASSET"
 
       - name: Publish GitHub Release
         env:
@@ -42,8 +45,34 @@ jobs:
         shell: bash
         run: |
           TAG="v0.1.0-build.${{ github.run_number }}"
-          gh release create "$TAG" build/libs/*.jar \
+          cat > release-notes.md <<'NOTES'
+          ## MXR Client — Development Build
+
+          A client-side utility and visual client for **Minecraft Java 26.3** with **NeoForge 26.3.0.117**. Requires **Java 25**.
+
+          ### What's included
+          - Rounded Click GUI with module categories and animated toggle switches.
+          - Client-side HUD modules for coordinates, FPS, direction, speed, memory, biome, keystrokes, CPS, armor, durability, effects and world information.
+          - Reversible vanilla-option modules for visual, movement, utility and performance preferences.
+          - Performance profiles for reducing render distance, simulation distance and entity workload.
+          - Local coordinate capture and waypoint export utilities.
+
+          ### Installation
+          1. Install Minecraft Java 26.3 with NeoForge 26.3.0.117.
+          2. Make sure the launcher is using Java 25.
+          3. Put the downloaded JAR in the instance's `mods` folder.
+          4. Launch the NeoForge profile.
+
+          ### Development status
+          This is a **pre-release development build**, not a claim of complete or bug-free software. Some modules depend on vanilla options available in the target game version; unavailable options are reported in the Click GUI and client log. In-game compatibility and behavior still need hands-on testing.
+
+          ### Compatibility
+          - Minecraft: Java 26.3
+          - NeoForge: 26.3.0.117
+          - Java: 25
+          NOTES
+          gh release create "$TAG" "MXRClient-0.1.0-build-${{ github.run_number }}.jar" \
             --repo "${{ github.repository }}" \
             --title "MXR Client $TAG" \
-            --notes "Automated build for Minecraft Java 26.3 and NeoForge 26.3.0.117. Java 25 required." \
+            --notes-file release-notes.md \
             --prerelease
